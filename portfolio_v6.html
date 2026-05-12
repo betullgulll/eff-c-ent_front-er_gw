@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3-Month Portfolio Planner</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,wght@0,300;0,700;0,900;1,300&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0d1117;--paper:#f5f0e8;--cream:#ede8dc;--ruled:#ddd8cc;--blue:#1a3a6e;--teal:#0e6b5e;--amber:#c47a1a;--red:#b83232;--purple:#5b2d8e;--muted:#7a7060;--green:#2d6a4f}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:'DM Mono',monospace;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;background-image:repeating-linear-gradient(transparent,transparent 27px,rgba(180,170,155,0.2) 27px,rgba(180,170,155,0.2) 28px);pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:1500px;margin:0 auto;padding:24px 28px}
+header{border-bottom:3px double var(--ink);padding-bottom:14px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:flex-end}
+.h-title{font-family:'Fraunces',serif}
+.h-title h1{font-size:2rem;font-weight:900;line-height:1;letter-spacing:-0.03em}
+.h-title h1 em{font-style:italic;color:var(--teal)}
+.h-title p{font-size:0.7rem;color:var(--muted);margin-top:4px;letter-spacing:0.05em;text-transform:uppercase}
+.h-meta{text-align:right;font-size:0.67rem;color:var(--muted);line-height:1.8}
+.global-controls{display:grid;grid-template-columns:1fr 1fr auto;gap:14px;margin-bottom:18px;align-items:end}
+.ctrl-box{background:var(--cream);border:1.5px solid var(--ruled);border-radius:4px;padding:13px 16px;position:relative}
+.ctrl-box::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:4px 0 0 4px}
+.ppl-ctrl::before{background:var(--blue)}.bud-ctrl::before{background:var(--amber)}
+.ctrl-box label{display:block;font-size:0.62rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+.slider-row{display:flex;align-items:center;gap:12px}
+.big-val{font-family:'Fraunces',serif;font-size:1.7rem;font-weight:900;min-width:48px}
+.ppl-ctrl .big-val{color:var(--blue)}.bud-ctrl .big-val{color:var(--amber);font-size:1.15rem;min-width:100px}
+.slider-wrap{flex:1}
+input[type=range]{-webkit-appearance:none;width:100%;height:4px;border-radius:2px;outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;border:2px solid;background:var(--paper);cursor:pointer}
+.ppl-ctrl input[type=range]::-webkit-slider-thumb{border-color:var(--blue)}
+.bud-ctrl input[type=range]::-webkit-slider-thumb{border-color:var(--amber)}
+.slider-limits{display:flex;justify-content:space-between;font-size:0.58rem;color:var(--muted);margin-top:3px}
+.reset-btn{background:var(--ink);color:var(--paper);border:none;border-radius:4px;padding:12px 22px;font-family:'DM Mono',monospace;font-size:0.78rem;cursor:pointer;letter-spacing:0.04em;white-space:nowrap}
+.reset-btn:hover{background:var(--red)}
+.budget-tracker{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.bt-box{background:var(--cream);border:1.5px solid var(--ruled);border-radius:4px;padding:11px 14px}
+.bt-lbl{font-size:0.58rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-bottom:3px}
+.bt-val{font-family:'Fraunces',serif;font-size:1.4rem;font-weight:900}
+.bt-sub{font-size:0.58rem;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt-bar{height:4px;border-radius:2px;background:var(--ruled);margin-top:7px;overflow:hidden}
+.bt-bar-fill{height:100%;border-radius:2px;transition:width 0.4s}
+.months-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.month-panel{background:var(--cream);border:2px solid var(--ruled);border-radius:6px;overflow:hidden}
+.month-panel.locked{opacity:0.5;pointer-events:none}
+.month-header{padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+.month-header h2{font-family:'Fraunces',serif;font-size:1.05rem;font-weight:900}
+.month-badge{font-size:0.6rem;padding:2px 9px;border-radius:20px;border:1.5px solid}
+.m1 .month-header{background:rgba(26,58,110,0.08);border-bottom:1.5px solid rgba(26,58,110,0.15)}
+.m1 .month-header h2{color:var(--blue)}.m1 .month-badge{border-color:var(--blue);color:var(--blue)}
+.m2 .month-header{background:rgba(14,107,94,0.08);border-bottom:1.5px solid rgba(14,107,94,0.15)}
+.m2 .month-header h2{color:var(--teal)}.m2 .month-badge{border-color:var(--teal);color:var(--teal)}
+.m3 .month-header{background:rgba(91,45,142,0.08);border-bottom:1.5px solid rgba(91,45,142,0.15)}
+.m3 .month-header h2{color:var(--purple)}.m3 .month-badge{border-color:var(--purple);color:var(--purple)}
+.month-constraints{display:flex;gap:7px;padding:8px 14px;border-bottom:1px solid var(--ruled);flex-wrap:wrap}
+.chip{font-size:0.6rem;padding:2px 9px;border-radius:12px;border:1px solid}
+.chip-ppl{border-color:rgba(26,58,110,0.3);color:var(--blue);background:rgba(26,58,110,0.06)}
+.chip-bud{border-color:rgba(196,122,26,0.3);color:var(--amber);background:rgba(196,122,26,0.06)}
+.chip-tight{border-color:var(--red)!important;color:var(--red)!important;background:rgba(184,50,50,0.08)!important}
+.chart-area{padding:12px 14px 6px}
+canvas{max-height:220px}
+.chart-legend{display:flex;gap:12px;margin-bottom:6px;flex-wrap:wrap}
+.leg{display:flex;align-items:center;gap:4px;font-size:0.6rem;color:var(--muted)}
+.leg-dot{width:7px;height:7px;border-radius:50%}.leg-line{width:12px;height:2px;border-radius:1px}
+.sel-bar{background:var(--ink);color:var(--paper);padding:8px 14px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.sel-item{display:flex;flex-direction:column;gap:1px}
+.sel-lbl{font-size:0.55rem;color:rgba(245,240,232,0.45);text-transform:uppercase;letter-spacing:0.05em}
+.sel-val{font-family:'Fraunces',serif;font-size:0.95rem;font-weight:700}
+.sel-val.good{color:#7fff6e}
+.pf-list{padding:0 10px 12px;max-height:280px;overflow-y:auto}
+.pf-list::-webkit-scrollbar{width:3px}
+.pf-list::-webkit-scrollbar-thumb{background:var(--ruled)}
+.pf-item{padding:8px 11px;border-radius:4px;margin-top:7px;cursor:pointer;border:1.5px solid var(--ruled);transition:all 0.12s;position:relative;user-select:none}
+.pf-item:hover{border-color:var(--ink);background:rgba(0,0,0,0.03)}
+.pf-item.is-frontier{border-left:3px solid var(--amber)}
+.pf-item.is-yours{border-left:3px solid var(--blue)}
+.pf-item.sel-m1{border-color:var(--blue)!important;background:rgba(26,58,110,0.08)!important;border-left-width:1.5px!important}
+.pf-item.sel-m2{border-color:var(--teal)!important;background:rgba(14,107,94,0.08)!important;border-left-width:1.5px!important}
+.pf-item.sel-m3{border-color:var(--purple)!important;background:rgba(91,45,142,0.08)!important;border-left-width:1.5px!important}
+.pf-name{font-size:0.72rem;font-weight:500;margin-bottom:3px}
+.pf-stats{display:flex;gap:8px;font-size:0.6rem;color:var(--muted);flex-wrap:wrap}
+.pf-stats b{color:var(--ink)}
+.pf-badges{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+.badge{font-size:0.55rem;padding:1px 6px;border-radius:9px;border:1px solid}
+.b-fr{background:rgba(196,122,26,0.1);color:var(--amber);border-color:rgba(196,122,26,0.3)}
+.b-yo{background:rgba(26,58,110,0.1);color:var(--blue);border-color:rgba(26,58,110,0.25)}
+.b-om{background:rgba(91,45,142,0.1);color:var(--purple);border-color:rgba(91,45,142,0.25)}
+.pf-star{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:0.9rem}
+.no-opts{text-align:center;padding:22px;color:var(--muted);font-size:0.74rem;line-height:1.7}
+
+/* ── DICE ROLL PANEL ── */
+.dice-panel{background:var(--ink);color:var(--paper);border-radius:6px;padding:20px 22px;margin:14px 0;display:none}
+.dice-panel.visible{display:block}
+.dice-panel h3{font-family:'Fraunces',serif;font-size:1rem;font-weight:900;margin-bottom:4px;color:#ffd700}
+.dice-panel .dp-sub{font-size:0.68rem;color:rgba(245,240,232,0.5);margin-bottom:16px}
+.dice-section{margin-bottom:18px;padding-bottom:18px;border-bottom:1px solid rgba(245,240,232,0.1)}
+.dice-section:last-of-type{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.dice-section h4{font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em;color:rgba(245,240,232,0.6);margin-bottom:12px}
+.dice-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.dice-input-wrap{display:flex;flex-direction:column;gap:4px}
+.dice-input-wrap label{font-size:0.6rem;color:rgba(245,240,232,0.45);letter-spacing:0.06em}
+.dice-input{width:64px;height:48px;background:rgba(255,255,255,0.08);border:2px solid rgba(255,255,255,0.2);border-radius:8px;color:var(--paper);font-family:'Fraunces',serif;font-size:1.5rem;font-weight:900;text-align:center;outline:none;cursor:pointer}
+.dice-input:focus{border-color:#ffd700}
+.dice-apply-btn{background:#ffd700;color:var(--ink);border:none;border-radius:6px;padding:10px 20px;font-family:'DM Mono',monospace;font-size:0.78rem;font-weight:500;cursor:pointer;letter-spacing:0.04em;transition:background 0.15s}
+.dice-apply-btn:hover{background:#ffed4a}
+.dice-result-box{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:6px;padding:12px 16px;margin-top:14px;display:none}
+.dice-result-box.visible{display:block}
+.dr-title{font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;color:rgba(245,240,232,0.4);margin-bottom:8px}
+.dr-effect{font-size:0.82rem;font-weight:500;line-height:1.5}
+.dr-effect.good{color:#7fff6e}.dr-effect.bad{color:#ff6b6b}.dr-effect.neutral{color:#ffd700}.dr-effect.warning{color:#ffb347}
+.project-results{margin-top:10px}
+.proj-result-item{font-size:0.72rem;padding:5px 8px;border-radius:4px;margin-top:5px;background:rgba(255,255,255,0.05);border-left:3px solid}
+.proj-result-item.cancelled{border-color:#ff6b6b;color:#ff6b6b}
+.proj-result-item.boosted{border-color:#7fff6e;color:#7fff6e}
+.proj-result-item.normal{border-color:rgba(255,255,255,0.2);color:rgba(245,240,232,0.7)}
+.proj-result-item.costly{border-color:#ffb347;color:#ffb347}
+.proj-result-item.saved{border-color:#7ecfff;color:#7ecfff}
+
+.org-result-box{background:rgba(255,215,0,0.06);border:1px solid rgba(255,215,0,0.2);border-radius:6px;padding:12px 16px;margin-top:14px;display:none}
+.org-result-box.visible{display:block}
+
+/* ── ACTIVE MODIFIERS STRIP ── */
+.mod-strip{display:flex;gap:8px;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--ruled);background:rgba(45,106,79,0.06)}
+.mod-chip{font-size:0.6rem;padding:2px 10px;border-radius:10px;border:1px solid var(--green);color:var(--green);background:rgba(45,106,79,0.1)}
+.mod-chip.bad{border-color:var(--red);color:var(--red);background:rgba(184,50,50,0.08)}
+
+.final-box{margin-top:18px;background:var(--ink);color:var(--paper);border-radius:6px;padding:18px 22px}
+.final-box h3{font-family:'Fraunces',serif;font-size:1.1rem;font-weight:900;margin-bottom:12px;border-bottom:1px solid rgba(245,240,232,0.12);padding-bottom:8px}
+.sum-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.sum-lbl{font-size:0.58rem;text-transform:uppercase;letter-spacing:0.07em;color:rgba(245,240,232,0.45);margin-bottom:3px}
+.sum-val{font-family:'Fraunces',serif;font-size:1.5rem;font-weight:900}
+@media(max-width:1050px){.months-grid{grid-template-columns:1fr}.global-controls{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="h-title">
+    <h1>3-Month Portfolio <em>Planner</em></h1>
+    <p>PPF-Game · Group A · FH Wels · Budget cascades · Dice rolls · No revenue reinvestment</p>
+  </div>
+  <div class="h-meta"><strong>MPM_06</strong> · Due 12 May 2026<br>Select → Roll Dice → Next Month</div>
+</header>
+
+<div class="global-controls">
+  <div class="ctrl-box ppl-ctrl">
+    <label>Max People per Month</label>
+    <div class="slider-row">
+      <div class="big-val" id="pplVal">10</div>
+      <div class="slider-wrap">
+        <input type="range" id="pplSlider" min="1" max="18" value="10" oninput="onPpl(+this.value)">
+        <div class="slider-limits"><span>1</span><span>18</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="ctrl-box bud-ctrl">
+    <label>Total Initial Budget (no reinvestment)</label>
+    <div class="slider-row">
+      <div class="big-val" id="budVal">€19,500</div>
+      <div class="slider-wrap">
+        <input type="range" id="budSlider" min="0" max="19500" step="500" value="19500" oninput="onBud(+this.value)">
+        <div class="slider-limits"><span>€0</span><span>€19,500</span></div>
+      </div>
+    </div>
+  </div>
+  <button class="reset-btn" onclick="resetAll()">↺ Reset</button>
+</div>
+
+<div class="budget-tracker">
+  <div class="bt-box">
+    <div class="bt-lbl">Total Budget</div>
+    <div class="bt-val" id="tr-tot">€19,500</div>
+    <div class="bt-sub">initial</div>
+    <div class="bt-bar"><div class="bt-bar-fill" id="bar-tot" style="width:100%;background:var(--ink)"></div></div>
+  </div>
+  <div class="bt-box">
+    <div class="bt-lbl">Month 1 Cost</div>
+    <div class="bt-val" id="tr-m1c">€0</div>
+    <div class="bt-sub" id="tr-m1n">—</div>
+    <div class="bt-bar"><div class="bt-bar-fill" id="bar-m1" style="width:0%;background:var(--blue)"></div></div>
+  </div>
+  <div class="bt-box">
+    <div class="bt-lbl">Month 2 Cost</div>
+    <div class="bt-val" id="tr-m2c">€0</div>
+    <div class="bt-sub" id="tr-m2n">—</div>
+    <div class="bt-bar"><div class="bt-bar-fill" id="bar-m2" style="width:0%;background:var(--teal)"></div></div>
+  </div>
+  <div class="bt-box">
+    <div class="bt-lbl">Remaining</div>
+    <div class="bt-val" id="tr-rem">€19,500</div>
+    <div class="bt-sub">available next</div>
+    <div class="bt-bar"><div class="bt-bar-fill" id="bar-rem" style="width:100%;background:var(--teal)"></div></div>
+  </div>
+</div>
+
+<div class="months-grid">
+  <!-- MONTH 1 -->
+  <div class="month-panel m1" id="panel-m1">
+    <div class="month-header"><h2>Month 1</h2><span class="month-badge">9 projects · No OMEGA</span></div>
+    <div class="month-constraints">
+      <span class="chip chip-ppl" id="cc-ppl-1">People: 10</span>
+      <span class="chip chip-bud" id="cc-bud-1">Budget: €19,500</span>
+    </div>
+    <div id="mod-strip-1" class="mod-strip" style="display:none"></div>
+    <div class="chart-area">
+      <div class="chart-legend">
+        <div class="leg"><div class="leg-dot" style="background:#c8c0b0"></div>All</div>
+        <div class="leg"><div class="leg-line" style="background:var(--blue)"></div><div class="leg-dot" style="background:var(--blue)"></div>Frontier</div>
+        <div class="leg"><span style="font-size:.7rem">⭐</span>Selected</div>
+      </div>
+      <canvas id="chart-m1"></canvas>
+    </div>
+    <div class="sel-bar">
+      <div class="sel-item"><div class="sel-lbl">Selected</div><div class="sel-val" id="sn-1">— click below —</div></div>
+      <div class="sel-item"><div class="sel-lbl">Cost</div><div class="sel-val" id="sc-1">—</div></div>
+      <div class="sel-item"><div class="sel-lbl">Net Profit</div><div class="sel-val good" id="sp-1">—</div></div>
+      <div class="sel-item"><div class="sel-lbl">People</div><div class="sel-val" id="sppl-1">—</div></div>
+    </div>
+    <div class="pf-list" id="list-m1"></div>
+
+    <!-- DICE PANEL for Month 1 -->
+    <div class="dice-panel" id="dice-m1">
+      <h3>🎲 End of Month 1 — Roll the Dice!</h3>
+      <div class="dp-sub">Roll both dice simultaneously for each roll. Enter the results below.</div>
+
+      <!-- Project Roll — per selected project -->
+      <div class="dice-section">
+        <h4>① Project Roll — roll once per selected project</h4>
+        <div id="proj-roll-inputs"></div>
+        <div class="dice-result-box" id="proj-roll-result"></div>
+      </div>
+
+      <!-- Organization Roll -->
+      <div class="dice-section">
+        <h4>② Organization Roll — roll once for the whole company</h4>
+        <div class="dice-row">
+          <div class="dice-input-wrap">
+            <label>Die 1</label>
+            <input class="dice-input" type="number" id="org-d1" min="1" max="6" placeholder="1-6">
+          </div>
+          <div class="dice-input-wrap">
+            <label>Die 2</label>
+            <input class="dice-input" type="number" id="org-d2" min="1" max="6" placeholder="1-6">
+          </div>
+          <button class="dice-apply-btn" onclick="applyOrgRoll()">Apply Org Roll →</button>
+        </div>
+        <div class="org-result-box" id="org-roll-result"></div>
+      </div>
+
+      <div class="dice-section" id="res-mod-section-1">
+        <h4>&#9313; Resource Modifiers (Optional &#8212; max 1 per month)</h4>
+        <div style="font-size:0.65rem;color:rgba(245,240,232,0.45);margin-bottom:12px">Apply AFTER Project Roll. Choose 1 option max. Value from earlier months cannot be used.</div>
+        <div style="margin-bottom:12px">
+          <div style="font-size:0.65rem;color:rgba(245,240,232,0.55);margin-bottom:5px">Which project to apply to?</div>
+          <select id="res-mod-project-1" style="width:100%;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);border-radius:6px;color:#ffd700;font-family:DM Mono,monospace;font-size:0.75rem;padding:7px 10px;outline:none;cursor:pointer">
+            <option value="all">All Selected Projects</option>
+          </select>
+        </div>
+        <div style="background:rgba(127,255,110,0.05);border:1px solid rgba(127,255,110,0.2);border-radius:6px;padding:10px 12px;margin-bottom:8px">
+          <div style="font-size:0.68rem;color:#7fff6e;font-weight:500;margin-bottom:4px">Option A &#8212; +20% Velocity per Person added (max 2)</div>
+          <div style="font-size:0.6rem;color:rgba(245,240,232,0.4);margin-bottom:8px">Each added person costs +E500 from budget this month.</div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span style="font-size:0.65rem;color:rgba(245,240,232,0.6)">Persons: <input id="res-mod-persons-1" type="number" min="1" max="2" value="1" style="width:44px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:4px;color:#ffd700;text-align:center;font-size:0.9rem;padding:3px;font-weight:900"></span>
+            <button class="dice-apply-btn" style="background:rgba(127,255,110,0.15);color:#7fff6e;border:1px solid rgba(127,255,110,0.3);font-size:0.7rem" onclick="applyResourceMod(1,'person')">Apply Option A</button>
+          </div>
+        </div>
+        <div style="background:rgba(126,207,255,0.05);border:1px solid rgba(126,207,255,0.2);border-radius:6px;padding:10px 12px;margin-bottom:10px">
+          <div style="font-size:0.68rem;color:#7ecfff;font-weight:500;margin-bottom:4px">Option B &#8212; +5% Velocity per E500 remaining budget (unlimited)</div>
+          <div style="font-size:0.6rem;color:rgba(245,240,232,0.4);margin-bottom:8px">No extra cost. Calculated from current remaining budget.</div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:0.65rem;color:rgba(245,240,232,0.6)">Chunks of E500 to invest (1-39): <input id="res-mod-chunks-1" type="number" min="1" max="39" value="1" style="width:44px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:4px;color:#ffd700;text-align:center;font-size:0.9rem;padding:3px;font-weight:900"></span><button class="dice-apply-btn" style="background:rgba(126,207,255,0.15);color:#7ecfff;border:1px solid rgba(126,207,255,0.3);font-size:0.7rem" onclick="applyResourceMod(1,'budget')">Apply Option B</button></div>
+        </div>
+        <button class="dice-apply-btn" style="background:rgba(184,50,50,0.15);color:#ff6b6b;border:1px solid rgba(184,50,50,0.3);font-size:0.7rem" onclick="clearResourceMod(1)">X Clear</button>
+        <div id="res-mod-result-1" style="font-size:0.72rem;color:rgba(245,240,232,0.7);min-height:18px;margin-top:10px"></div>
+      </div>
+
+      <div style="margin-top:16px;padding-top:14px;border-top:1px solid rgba(245,240,232,0.1);font-size:0.68rem;color:rgba(245,240,232,0.5)">
+        ✓ After applying rolls, Month 2 will update with your new constraints.
+      </div>
+    </div>
+  </div>
+
+  <!-- MONTH 2 -->
+  <div class="month-panel m2 locked" id="panel-m2">
+    <div class="month-header"><h2>Month 2</h2><span class="month-badge">+OMEGA available</span><span class="month-badge" style="font-size:0.55rem;border-color:var(--amber);color:var(--amber)">KPI: VM 5/10 ROI 4/10 Risk 1/10</span></div>
+    <div class="month-constraints">
+      <span class="chip chip-ppl" id="cc-ppl-2">Select M1 first</span>
+      <span class="chip chip-bud" id="cc-bud-2">Budget: depends on M1</span>
+    </div>
+    <div id="mod-strip-2" class="mod-strip" style="display:none"></div>
+    <div class="chart-area">
+      <div class="chart-legend">
+        <div class="leg"><div class="leg-dot" style="background:#c8c0b0"></div>All</div>
+        <div class="leg"><div class="leg-line" style="background:var(--teal)"></div><div class="leg-dot" style="background:var(--teal)"></div>Frontier</div>
+        <div class="leg"><span style="font-size:.7rem">⭐</span>Selected</div>
+      </div>
+      <canvas id="chart-m2"></canvas>
+    </div>
+    <div class="sel-bar">
+      <div class="sel-item"><div class="sel-lbl">Selected</div><div class="sel-val" id="sn-2">—</div></div>
+      <div class="sel-item"><div class="sel-lbl">Cost</div><div class="sel-val" id="sc-2">—</div></div>
+      <div class="sel-item"><div class="sel-lbl">Net Profit</div><div class="sel-val good" id="sp-2">—</div></div>
+      <div class="sel-item"><div class="sel-lbl">People</div><div class="sel-val" id="sppl-2">—</div></div>
+    </div>
+    <div class="pf-list" id="list-m2"><div class="no-opts">Select Month 1 first</div></div>
+
+    <!-- DICE PANEL for Month 2 -->
+    <div class="dice-panel" id="dice-m2">
+      <h3>🎲 End of Month 2 — Roll the Dice!</h3>
+      <div class="dp-sub">Roll both dice simultaneously for each roll.</div>
+      <div class="dice-section">
+        <h4>① Project Roll — once per selected project</h4>
+        <div id="proj-roll-inputs-2"></div>
+        <div class="dice-result-box" id="proj-roll-result-2"></div>
+      </div>
+      <div class="dice-section">
+        <h4>② Organization Roll</h4>
+        <div class="dice-row">
+          <div class="dice-input-wrap"><label>Die 1</label><input class="dice-input" type="number" id="org-d1-2" min="1" max="6" placeholder="1-6"></div>
+          <div class="dice-input-wrap"><label>Die 2</label><input class="dice-input" type="number" id="org-d2-2" min="1" max="6" placeholder="1-6"></div>
+          <button class="dice-apply-btn" onclick="applyOrgRoll2()">Apply Org Roll →</button>
+        </div>
+        <div class="org-result-box" id="org-roll-result-2"></div>
+      </div>
+      <div class="dice-section" id="res-mod-section-2">
+        <h4>&#9313; Resource Modifiers (Optional &#8212; max 1 per month)</h4>
+        <div style="font-size:0.65rem;color:rgba(245,240,232,0.45);margin-bottom:12px">Apply AFTER Project Roll. Choose 1 option max. Value from earlier months cannot be used.</div>
+        <div style="margin-bottom:12px">
+          <div style="font-size:0.65rem;color:rgba(245,240,232,0.55);margin-bottom:5px">&#9312; Which project to apply to?</div>
+          <select id="res-mod-project-2" style="width:100%;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);border-radius:6px;color:#ffd700;font-family:DM Mono,monospace;font-size:0.75rem;padding:7px 10px;outline:none;cursor:pointer">
+            <option value="all">All Selected Projects</option>
+          </select>
+        </div>
+        <div style="background:rgba(127,255,110,0.05);border:1px solid rgba(127,255,110,0.2);border-radius:6px;padding:10px 12px;margin-bottom:8px">
+          <div style="font-size:0.68rem;color:#7fff6e;font-weight:500;margin-bottom:4px">Option A &#8212; +20% Velocity per Person added (max 2)</div>
+          <div style="font-size:0.6rem;color:rgba(245,240,232,0.4);margin-bottom:8px">Each added person costs +&#8364;500 from budget this month.</div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span style="font-size:0.65rem;color:rgba(245,240,232,0.6)">Persons: <input id="res-mod-persons-2" type="number" min="1" max="2" value="1" style="width:44px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:4px;color:#ffd700;text-align:center;font-size:0.9rem;padding:3px;font-weight:900"></span>
+            <button class="dice-apply-btn" style="background:rgba(127,255,110,0.15);color:#7fff6e;border:1px solid rgba(127,255,110,0.3);font-size:0.7rem" onclick="applyResourceMod(2,&#39;person&#39;)">Apply Option A</button>
+          </div>
+        </div>
+        <div style="background:rgba(126,207,255,0.05);border:1px solid rgba(126,207,255,0.2);border-radius:6px;padding:10px 12px;margin-bottom:10px">
+          <div style="font-size:0.68rem;color:#7ecfff;font-weight:500;margin-bottom:4px">Option B &#8212; +5% Velocity per &#8364;500 remaining budget (unlimited)</div>
+          <div style="font-size:0.6rem;color:rgba(245,240,232,0.4);margin-bottom:8px">No extra cost. Calculated from current remaining budget.</div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:0.65rem;color:rgba(245,240,232,0.6)">Chunks of E500 (1-39): <input id="res-mod-chunks-2" type="number" min="1" max="39" value="1" style="width:44px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:4px;color:#ffd700;text-align:center;font-size:0.9rem;padding:3px;font-weight:900"></span><button class="dice-apply-btn" style="background:rgba(126,207,255,0.15);color:#7ecfff;border:1px solid rgba(126,207,255,0.3);font-size:0.7rem" onclick="applyResourceMod(2,'budget')">Apply Option B</button></div>
+        </div>
+        <button class="dice-apply-btn" style="background:rgba(184,50,50,0.15);color:#ff6b6b;border:1px solid rgba(184,50,50,0.3);font-size:0.7rem" onclick="clearResourceMod(2)">&#10005; Clear</button>
+        <div id="res-mod-result-2" style="font-size:0.72rem;color:rgba(245,240,232,0.7);min-height:18px;margin-top:10px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MONTH 3 -->
+  <div class="month-panel m3 locked" id="panel-m3">
+    <div class="month-header"><h2>Month 3</h2><span class="month-badge">+OMEGA if unused</span><span class="month-badge" style="font-size:0.55rem;border-color:var(--amber);color:var(--amber)">KPI: VM 5/10 ROI 4/10 Risk 1/10</span></div>
+    <div class="month-constraints">
+      <span class="chip chip-ppl" id="cc-ppl-3">Select M2 first</span>
+      <span class="chip chip-bud" id="cc-bud-3">Budget: depends on M2</span>
+    </div>
+    <div id="mod-strip-3" class="mod-strip" style="display:none"></div>
+    <div class="chart-area">
+      <div class="chart-legend">
+        <div class="leg"><div class="leg-dot" style="background:#c8c0b0"></div>All</div>
+        <div class="leg"><div class="leg-line" style="background:var(--purple)"></div><div class="leg-dot" style="background:var(--purple)"></div>Frontier</div>
+        <div class="leg"><span style="font-size:.7rem">⭐</span>Selected</div>
+      </div>
+      <canvas id="chart-m3"></canvas>
+    </div>
+    <div class="sel-bar">
+      <div class="sel-item"><div class="sel-lbl">Selected</div><div class="sel-val" id="sn-3">—</div></div>
+      <div class="sel-item"><div class="sel-lbl">Cost</div><div class="sel-val" id="sc-3">—</div></div>
+      <div class="sel-item"><div class="sel-lbl">Net Profit</div><div class="sel-val good" id="sp-3">—</div></div>
+      <div class="sel-item"><div class="sel-lbl">People</div><div class="sel-val" id="sppl-3">—</div></div>
+    </div>
+    <div class="pf-list" id="list-m3"><div class="no-opts">Select Month 2 first</div></div>
+
+    <!-- DICE PANEL for Month 3 -->
+    <div class="dice-panel" id="dice-m3">
+      <h3>&#127922; End of Month 3 &#8212; Final Roll!</h3>
+      <div class="dp-sub">Roll both dice simultaneously for each roll.</div>
+      <div class="dice-section">
+        <h4>&#9312; Project Roll &#8212; once per selected project</h4>
+        <div id="proj-roll-inputs-3"></div>
+        <div class="dice-result-box" id="proj-roll-result-3"></div>
+      </div>
+      <div class="dice-section">
+        <h4>&#9313; Organization Roll</h4>
+        <div class="dice-row">
+          <div class="dice-input-wrap"><label>Die 1</label><input class="dice-input" type="number" id="org-d1-3" min="1" max="6" placeholder="1-6"></div>
+          <div class="dice-input-wrap"><label>Die 2</label><input class="dice-input" type="number" id="org-d2-3" min="1" max="6" placeholder="1-6"></div>
+          <button class="dice-apply-btn" onclick="applyOrgRoll3()">Apply Org Roll &#8594;</button>
+        </div>
+        <div class="org-result-box" id="org-roll-result-3"></div>
+      </div>
+      <div class="dice-section" id="res-mod-section-3">
+        <h4>&#9313; Resource Modifiers (Optional &#8212; max 1 per month)</h4>
+        <div style="font-size:0.65rem;color:rgba(245,240,232,0.45);margin-bottom:12px">Apply AFTER Project Roll. Choose 1 option max. Value from earlier months cannot be used.</div>
+        <div style="margin-bottom:12px">
+          <div style="font-size:0.65rem;color:rgba(245,240,232,0.55);margin-bottom:5px">&#9312; Which project to apply to?</div>
+          <select id="res-mod-project-3" style="width:100%;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);border-radius:6px;color:#ffd700;font-family:DM Mono,monospace;font-size:0.75rem;padding:7px 10px;outline:none;cursor:pointer">
+            <option value="all">All Selected Projects</option>
+          </select>
+        </div>
+        <div style="background:rgba(127,255,110,0.05);border:1px solid rgba(127,255,110,0.2);border-radius:6px;padding:10px 12px;margin-bottom:8px">
+          <div style="font-size:0.68rem;color:#7fff6e;font-weight:500;margin-bottom:4px">Option A &#8212; +20% Velocity per Person added (max 2)</div>
+          <div style="font-size:0.6rem;color:rgba(245,240,232,0.4);margin-bottom:8px">Each added person costs +&#8364;500 from budget this month.</div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span style="font-size:0.65rem;color:rgba(245,240,232,0.6)">Persons: <input id="res-mod-persons-3" type="number" min="1" max="2" value="1" style="width:44px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:4px;color:#ffd700;text-align:center;font-size:0.9rem;padding:3px;font-weight:900"></span>
+            <button class="dice-apply-btn" style="background:rgba(127,255,110,0.15);color:#7fff6e;border:1px solid rgba(127,255,110,0.3);font-size:0.7rem" onclick="applyResourceMod(3,&#39;person&#39;)">Apply Option A</button>
+          </div>
+        </div>
+        <div style="background:rgba(126,207,255,0.05);border:1px solid rgba(126,207,255,0.2);border-radius:6px;padding:10px 12px;margin-bottom:10px">
+          <div style="font-size:0.68rem;color:#7ecfff;font-weight:500;margin-bottom:4px">Option B &#8212; +5% Velocity per &#8364;500 remaining budget (unlimited)</div>
+          <div style="font-size:0.6rem;color:rgba(245,240,232,0.4);margin-bottom:8px">No extra cost. Calculated from current remaining budget.</div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:0.65rem;color:rgba(245,240,232,0.6)">Chunks of E500 (1-39): <input id="res-mod-chunks-3" type="number" min="1" max="39" value="1" style="width:44px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:4px;color:#ffd700;text-align:center;font-size:0.9rem;padding:3px;font-weight:900"></span><button class="dice-apply-btn" style="background:rgba(126,207,255,0.15);color:#7ecfff;border:1px solid rgba(126,207,255,0.3);font-size:0.7rem" onclick="applyResourceMod(3,'budget')">Apply Option B</button></div>
+        </div>
+        <button class="dice-apply-btn" style="background:rgba(184,50,50,0.15);color:#ff6b6b;border:1px solid rgba(184,50,50,0.3);font-size:0.7rem" onclick="clearResourceMod(3)">&#10005; Clear</button>
+        <div id="res-mod-result-3" style="font-size:0.72rem;color:rgba(245,240,232,0.7);min-height:18px;margin-top:10px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="final-box" id="final-box" style="display:none">
+  <h3>3-Month Portfolio Summary</h3>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px">
+    <div style="background:rgba(26,58,110,0.15);border:1px solid rgba(26,58,110,0.3);border-radius:4px;padding:12px 14px">
+      <div style="font-size:0.6rem;text-transform:uppercase;letter-spacing:0.07em;color:rgba(245,240,232,0.5);margin-bottom:6px">Month 1</div>
+      <div style="font-size:0.75rem;font-weight:500;margin-bottom:6px;line-height:1.4" id="fb-m1-name">—</div>
+      <div style="display:flex;flex-direction:column;gap:3px;font-size:0.65rem;color:rgba(245,240,232,0.6)">
+        <span>Cost: <b style="color:#ffd700" id="fb-m1-cost">—</b></span>
+        <span>Value: <b style="color:#7ecfff" id="fb-m1-val">—</b></span>
+        <span>Profit: <b style="color:#7fff6e" id="fb-m1-np">—</b></span>
+        <span>ROI: <b style="color:#ffb347" id="fb-m1-roi">—</b></span>
+        <span>People: <b style="color:rgba(245,240,232,0.9)" id="fb-m1-ppl">—</b></span>
+      </div>
+    </div>
+    <div style="background:rgba(14,107,94,0.15);border:1px solid rgba(14,107,94,0.3);border-radius:4px;padding:12px 14px">
+      <div style="font-size:0.6rem;text-transform:uppercase;letter-spacing:0.07em;color:rgba(245,240,232,0.5);margin-bottom:6px">Month 2</div>
+      <div style="font-size:0.75rem;font-weight:500;margin-bottom:6px;line-height:1.4" id="fb-m2-name">—</div>
+      <div style="display:flex;flex-direction:column;gap:3px;font-size:0.65rem;color:rgba(245,240,232,0.6)">
+        <span>Cost: <b style="color:#ffd700" id="fb-m2-cost">—</b></span>
+        <span>Value: <b style="color:#7ecfff" id="fb-m2-val">—</b></span>
+        <span>Profit: <b style="color:#7fff6e" id="fb-m2-np">—</b></span>
+        <span>ROI: <b style="color:#ffb347" id="fb-m2-roi">—</b></span>
+        <span>People: <b style="color:rgba(245,240,232,0.9)" id="fb-m2-ppl">—</b></span>
+      </div>
+    </div>
+    <div style="background:rgba(91,45,142,0.15);border:1px solid rgba(91,45,142,0.3);border-radius:4px;padding:12px 14px">
+      <div style="font-size:0.6rem;text-transform:uppercase;letter-spacing:0.07em;color:rgba(245,240,232,0.5);margin-bottom:6px">Month 3</div>
+      <div style="font-size:0.75rem;font-weight:500;margin-bottom:6px;line-height:1.4" id="fb-m3-name">—</div>
+      <div style="display:flex;flex-direction:column;gap:3px;font-size:0.65rem;color:rgba(245,240,232,0.6)">
+        <span>Cost: <b style="color:#ffd700" id="fb-m3-cost">—</b></span>
+        <span>Value: <b style="color:#7ecfff" id="fb-m3-val">—</b></span>
+        <span>Profit: <b style="color:#7fff6e" id="fb-m3-np">—</b></span>
+        <span>ROI: <b style="color:#ffb347" id="fb-m3-roi">—</b></span>
+        <span>People: <b style="color:rgba(245,240,232,0.9)" id="fb-m3-ppl">—</b></span>
+      </div>
+    </div>
+  </div>
+  <div style="border-top:1px solid rgba(245,240,232,0.15);padding-top:14px">
+    <div style="font-size:0.62rem;text-transform:uppercase;letter-spacing:0.07em;color:rgba(245,240,232,0.4);margin-bottom:10px">3-Month Totals</div>
+    <div class="sum-grid">
+      <div><div class="sum-lbl">Total Game Cost</div><div class="sum-val" id="sum-cost" style="color:#ffd700">—</div></div>
+      <div><div class="sum-lbl">Total Game Value</div><div class="sum-val" id="sum-val" style="color:#7ecfff">—</div></div>
+      <div><div class="sum-lbl">Total Net Profit</div><div class="sum-val" id="sum-np" style="color:#7fff6e">—</div></div>
+      <div><div class="sum-lbl">Overall ROI</div><div class="sum-val" id="sum-roi" style="color:#ffb347">—</div></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+var PROJ_BASE = [
+  {n:"Alpha",   ppl:4, mc:2000, vm:8000,  tc:10000, tv:40000, np:30000, roi:4.00, dur:5},
+  {n:"Beta",    ppl:2, mc:2000, vm:10000, tc:4000,  tv:20000, np:16000, roi:5.00, dur:2},
+  {n:"Delta",   ppl:3, mc:1500, vm:3750,  tc:6000,  tv:15000, np:9000,  roi:2.50, dur:4},
+  {n:"Epsilon", ppl:3, mc:1500, vm:4000,  tc:7500,  tv:20000, np:12500, roi:2.67, dur:5},
+  {n:"Gamma",   ppl:5, mc:2500, vm:10000, tc:12500, tv:50000, np:37500, roi:4.00, dur:5},
+  {n:"Kappa",   ppl:3, mc:2000, vm:3333,  tc:6000,  tv:10000, np:4000,  roi:1.67, dur:3},
+  {n:"Sigma",   ppl:6, mc:3500, vm:16667, tc:10500, tv:50000, np:39500, roi:4.76, dur:3},
+  {n:"Theta",   ppl:2, mc:1000, vm:5000,  tc:1000,  tv:5000,  np:4000,  roi:5.00, dur:1},
+  {n:"Zeta",    ppl:3, mc:500,  vm:2500,  tc:5000,  tv:25000, np:20000, roi:5.00, dur:10}
+];
+var OMEGA = {n:"Omega", ppl:8, mc:6000, vm:75000, tc:12000, tv:150000, np:138000, roi:12.50, dur:2, isOmega:true};
+var YOUR_M1 = ["Beta","Gamma","Theta"].sort().join("|");
+
+// ── GAME STATE ──────────────────────────────────────────────────────────
+var gPpl = 10, gBud = 19500;
+var selections = {1:null, 2:null, 3:null};
+var charts = {1:null, 2:null, 3:null};
+var pfStore = {1:{}, 2:{}, 3:{}};
+
+// Dice modifiers — carry forward to next month
+// cancelledProjects: array of project names cancelled this month
+// budgetDelta: budget change from org roll (+ or -)
+// peopleDelta: people change from org roll
+// costMultiplier: 1.0 normal, 1.2 = 20% more costs
+var diceState = {
+  m1: { cancelledProjects:[], budgetDelta:0, peopleDelta:0, costMultiplier:1.0, velocityBonus:0, resMod:null, resModCost:0, projectRollsDone:false, orgRollDone:false },
+  m2: { cancelledProjects:[], budgetDelta:0, peopleDelta:0, costMultiplier:1.0, velocityBonus:0, resMod:null, resModCost:0, projectRollsDone:false, orgRollDone:false },
+  m3: { cancelledProjects:[], budgetDelta:0, peopleDelta:0, costMultiplier:1.0, velocityBonus:0, resMod:null, resModCost:0, projectRollsDone:false, orgRollDone:false }
+};
+
+function applyResourceMod(m, type) {
+  if(!diceState["m"+m]) return;
+  var ds = diceState["m"+m];
+  var el = document.getElementById("res-mod-result-"+m);
+  var projEl = document.getElementById("res-mod-project-"+m);
+  var targetProj = projEl ? projEl.value : "all";
+  ds.resModTarget = targetProj;
+  if(type === 'person') {
+    // +20% velocity per person added (max 2 people)
+    // COST: each added person costs their monthly rate -> deducted from budget
+    // The game says "costs + and -" depending on project assigned
+    // We ask how many persons to add (1 or 2), each costs 500/mo avg
+    var numEl = document.getElementById("res-mod-persons-"+m);
+    var numPpl = numEl ? Math.min(2, Math.max(1, parseInt(numEl.value)||1)) : 1;
+    var bonus = numPpl * 0.20;
+    var costPerPerson = 500; // average monthly cost per added person
+    var totalExtraCost = numPpl * costPerPerson;
+    ds.velocityBonus = bonus;
+    ds.resMod = 'person';
+    ds.resModCost = totalExtraCost; // deducted from budget
+    if(el) el.innerHTML = "<b style='color:#7fff6e'>+" + Math.round(bonus*100) + "% velocity</b> applied ("+numPpl+" person(s) added). <b style='color:#ff6b6b'>Budget reduced by "+fmtE(totalExtraCost)+"</b> this month.";
+  } else {
+    // Option B: user chooses chunks, each chunk = E500 = +5% velocity, one-time only
+    var chunksEl = document.getElementById("res-mod-chunks-"+m);
+    var chosenChunks = chunksEl ? Math.min(39, Math.max(1, parseInt(chunksEl.value)||1)) : 1;
+    var bonus2 = chosenChunks * 0.05;
+    ds.velocityBonus = bonus2;
+    ds.resMod = 'budget';
+    ds.resModCost = 0;
+    ds.resModTarget = targetProj;
+    if(el) el.innerHTML = "<b style='color:#ffd700'>"+targetProj+"</b>: <b style='color:#7ecfff'>+"+Math.round(bonus2*100)+"% velocity</b> ("+chosenChunks+" chunk(s) × E500, applied once)";
+  }
+  rebuildAll();
+}
+
+function clearResourceMod(m) {
+  if(!diceState["m"+m]) return;
+  diceState["m"+m].velocityBonus = 0;
+  diceState["m"+m].resMod = null;
+  diceState["m"+m].resModCost = 0;
+  var el = document.getElementById("res-mod-result-"+m);
+  if(el) el.innerHTML = "";
+  rebuildAll();
+}
+
+var MC = {
+  1:{pt:"rgba(26,58,110,0.85)", line:"#1a3a6e"},
+  2:{pt:"rgba(14,107,94,0.85)", line:"#0e6b5e"},
+  3:{pt:"rgba(91,45,142,0.85)",line:"#5b2d8e"}
+};
+
+function fmtE(n){ return "\u20ac" + Math.round(n).toLocaleString("de-AT"); }
+function fmtR(r){ return r.toFixed(2) + "x"; }
+function key(names){ return names.slice().sort().join("|"); }
+
+// Effective people/budget after dice
+function effectivePpl(m) {
+  // Dice people changes apply ONLY to the NEXT month after the roll
+  // M1 org roll +2 people -> only M2 gets +2, M3 resets to gPpl
+  // M2 org roll -> only M3 gets that delta
+  var base = gPpl;
+  if(m === 2) base += diceState.m1.peopleDelta;
+  if(m === 3) base += diceState.m2.peopleDelta;
+  return Math.max(1, base);
+}
+
+function budRemain(m) {
+  var s = gBud;
+  // Org roll budget changes
+  if(m >= 2) s += diceState.m1.budgetDelta;
+  if(m >= 3) s += diceState.m2.budgetDelta;
+  // Monthly project costs
+  if(m > 1 && selections[1]) s -= selections[1].mc;
+  if(m > 2 && selections[2]) s -= selections[2].mc;
+  // Resource modifier person cost (500 per person added)
+  if(m > 1) s -= (diceState.m1.resModCost || 0);
+  if(m > 2) s -= (diceState.m2.resModCost || 0);
+  return Math.max(0, s);
+}
+
+function getCancelledForMonth(m) {
+  var c = [];
+  if(m === 2) c = diceState.m1.cancelledProjects;
+  if(m === 3) c = diceState.m2.cancelledProjects;
+  return c;
+}
+
+// ── DICE LOGIC ──────────────────────────────────────────────────────────
+function getDiceCategory(d1, d2) {
+  // Returns category based on table
+  if(d1 === 1 && d2 === 1) return "cancelled";
+  if((d1===4||d1===5||d1===6) && (d2===4||d2===5||d2===6)) return "super_productivity";
+  if((d1===2||d1===3) && (d2===2||d2===3)) return "normal";
+  if(d1===1 && (d2===4||d2===5||d2===6)) return "help_needed";
+  if((d1===4||d1===5||d1===6) && (d2===2||d2===3)) return "cost_conscious";
+  if((d1===2||d1===3) && d2===1) return "cost_overrun";
+  return "normal";
+}
+
+var PROJECT_ROLL_RESULTS = {
+  "cancelled":        { text:"❌ Project Cancelled!", cls:"bad",     effect:"Project is removed from this month's results. No value earned, no cost paid." },
+  "super_productivity":{ text:"🚀 Super Productivity! +25% Velocity", cls:"boosted",  effect:"+25% velocity means value earned this month increases by 25%." },
+  "normal":           { text:"✅ Proceed Normally",  cls:"normal",   effect:"No changes. Project runs as planned." },
+  "help_needed":      { text:"⚠️ Help Needed! +1 Person Cost",      cls:"costly",   effect:"Add 1 person's monthly cost to this project (even if resources are full)." },
+  "cost_conscious":   { text:"💰 Cost Conscious! −€200",            cls:"saved",    effect:"Project saves €200 in costs this month." },
+  "cost_overrun":     { text:"📈 Cost Overruns! +€500",             cls:"costly",   effect:"Project costs are €500 higher this month." }
+};
+
+function getOrgCategory(d1, d2) {
+  if(d1===1 && d2===1) return "budget_cut";
+  if((d1===4||d1===5||d1===6) && (d2===4||d2===5||d2===6)) return "cash_cow";
+  if((d1===2||d1===3) && (d2===2||d2===3)) return "normal";
+  if(d1===1 && (d2===4||d2===5||d2===6)) return "quitters";
+  if((d1===4||d1===5||d1===6) && (d2===2||d2===3)) return "more_power";
+  if((d1===2||d1===3) && d2===1) return "all_costly";
+  return "normal";
+}
+
+var ORG_ROLL_RESULTS = {
+  "budget_cut":  { text:"Budget Cuts!! Remove 20% from your budget", cls:"bad",     budgetFn: function(b){ return -Math.round(b*0.2); }, peopleDelta:0, costMult:1.0 },
+  "cash_cow":    { text:"Cash Cow! Add €1,000 to your budget",       cls:"good",    budgetFn: function(b){ return 1000; },              peopleDelta:0, costMult:1.0 },
+  "normal":      { text:"Proceed Normally — no changes",             cls:"neutral", budgetFn: function(b){ return 0; },                 peopleDelta:0, costMult:1.0 },
+  "quitters":    { text:"Quitters! −2 People leave the company",     cls:"bad",     budgetFn: function(b){ return 0; },                 peopleDelta:-2,costMult:1.0 },
+  "more_power":  { text:"More Power! +2 People (max 10 still applies next month)", cls:"good", budgetFn: function(b){ return 0; }, peopleDelta:2, costMult:1.0 },
+  "all_costly":  { text:"All Projects Cost 20% More this month",     cls:"warning", budgetFn: function(b){ return 0; },                 peopleDelta:0, costMult:1.2 }
+};
+
+// Build project roll inputs for a given month
+function buildProjectRollInputs(m) {
+  var sel = selections[m];
+  if(!sel) return;
+  var suffix = m===1 ? "" : "-"+m;
+  var container = document.getElementById("proj-roll-inputs"+suffix);
+  var html = "";
+  for(var i=0; i<sel.names.length; i++) {
+    var name = sel.names[i];
+    html += "<div style='margin-bottom:12px'>";
+    html += "<div style='font-size:0.7rem;font-weight:500;color:#ffd700;margin-bottom:6px'>" + name + "</div>";
+    html += "<div class='dice-row'>";
+    html += "<div class='dice-input-wrap'><label>Die 1</label><input class='dice-input' type='number' id='proj-d1-m"+m+"-"+i+"' min='1' max='6' placeholder='1-6' oninput=''></div>";
+    html += "<div class='dice-input-wrap'><label>Die 2</label><input class='dice-input' type='number' id='proj-d2-m"+m+"-"+i+"' min='1' max='6' placeholder='1-6' oninput=''></div>";
+    html += "</div></div>";
+  }
+  html += "<button class='dice-apply-btn' onclick='applyProjectRolls("+m+")'>Apply Project Rolls →</button>";
+  container.innerHTML = html;
+}
+
+function applyProjectRolls(m) {
+  var sel = selections[m];
+  if(!sel) return;
+  var resultBox = document.getElementById("proj-roll-result" + (m===1?"":"-"+m));
+  if(!resultBox) return;
+  var cancelled = [];
+  var html = "<div class='dr-title'>Project Roll Results</div><div class='project-results'>";
+
+  for(var i=0; i<sel.names.length; i++) {
+    var name = sel.names[i];
+    var d1el = document.getElementById("proj-d1-m"+m+"-"+i);
+    var d2el = document.getElementById("proj-d2-m"+m+"-"+i);
+    if(!d1el || !d2el || !d1el.value || !d2el.value) {
+      alert("Please enter both dice values for " + name);
+      return;
+    }
+    var d1 = parseInt(d1el.value), d2 = parseInt(d2el.value);
+    if(d1<1||d1>6||d2<1||d2>6) { alert("Dice values must be between 1 and 6"); return; }
+    var cat = getDiceCategory(d1, d2);
+    var res = PROJECT_ROLL_RESULTS[cat];
+    if(cat === "cancelled") cancelled.push(name);
+    html += "<div class='proj-result-item "+cat+"'>";
+    html += "<b>" + name + "</b> (🎲 "+d1+"+"+d2+"): " + res.text;
+    html += "<div style='font-size:0.65rem;opacity:0.8;margin-top:2px'>" + res.effect + "</div>";
+    html += "</div>";
+  }
+  html += "</div>";
+
+  diceState["m"+m].cancelledProjects = cancelled;
+  diceState["m"+m].projectRollsDone = true;
+  resultBox.innerHTML = html;
+  resultBox.classList.add("visible");
+
+  // Update modifier strip for NEXT month
+  updateModStrip(m+1);
+}
+
+function applyOrgRoll()  { applyOrgRollForMonth(1); }
+function applyOrgRoll2() { applyOrgRollForMonth(2); }
+function applyOrgRoll3() { applyOrgRollForMonth(3); }
+
+function applyOrgRollForMonth(m) {
+  var d1el = document.getElementById("org-d1" + (m===1?"":"-"+m));
+  var d2el = document.getElementById("org-d2" + (m===1?"":"-"+m));
+  if(!d1el.value || !d2el.value) { alert("Please enter both dice values"); return; }
+  var d1 = parseInt(d1el.value), d2 = parseInt(d2el.value);
+  if(d1<1||d1>6||d2<1||d2>6) { alert("Dice values must be 1-6"); return; }
+
+  var cat = getOrgCategory(d1, d2);
+  var res = ORG_ROLL_RESULTS[cat];
+  var currentBud = budRemain(m+1);
+  var budChange = res.budgetFn(gBud);
+
+  diceState["m"+m].budgetDelta = budChange;
+  diceState["m"+m].peopleDelta = res.peopleDelta;
+  diceState["m"+m].costMultiplier = res.costMult;
+  diceState["m"+m].orgRollDone = true;
+
+  var resultBox = document.getElementById("org-roll-result" + (m===1?"":"-"+m));
+  var html = "<div class='dr-title'>Organization Roll Result (🎲 "+d1+"+"+d2+")</div>";
+  html += "<div class='dr-effect "+res.cls+"'>" + res.text + "</div>";
+  if(budChange !== 0) html += "<div style='font-size:0.68rem;margin-top:6px;color:rgba(245,240,232,0.6)'>Budget change: " + (budChange>0?"+":"") + fmtE(budChange) + " → carried to Month "+(m+1)+"</div>";
+  if(res.peopleDelta !== 0) html += "<div style='font-size:0.68rem;margin-top:4px;color:rgba(245,240,232,0.6)'>People change: " + (res.peopleDelta>0?"+":"") + res.peopleDelta + " → applies from Month "+(m+1)+"</div>";
+  resultBox.innerHTML = html;
+  resultBox.classList.add("visible");
+
+  // Rebuild next month with new constraints
+  rebuildAll();
+  updateModStrip(m+1);
+}
+
+function updateModStrip(m) {
+  if(m < 2 || m > 3) return;
+  var strip = document.getElementById("mod-strip-"+(m));
+  var prev = diceState["m"+(m-1)];
+  var chips = [];
+  if(prev.cancelledProjects.length > 0) chips.push({text:"❌ Cancelled from M"+(m-1)+": "+prev.cancelledProjects.join(", "), bad:true});
+  if(prev.peopleDelta > 0) chips.push({text:"👥 +"+prev.peopleDelta+" People (from M"+(m-1)+" org roll)", bad:false});
+  if(prev.peopleDelta < 0) chips.push({text:"👥 "+prev.peopleDelta+" People (from M"+(m-1)+" org roll)", bad:true});
+  if(prev.budgetDelta > 0) chips.push({text:"💰 +"+fmtE(prev.budgetDelta)+" budget (from M"+(m-1)+")", bad:false});
+  if(prev.budgetDelta < 0) chips.push({text:"💸 "+fmtE(prev.budgetDelta)+" budget (from M"+(m-1)+")", bad:true});
+  if(chips.length === 0) { strip.style.display="none"; return; }
+  strip.style.display = "flex";
+  strip.innerHTML = chips.map(function(c){ return "<span class='mod-chip"+(c.bad?" bad":"")+"'>"+c.text+"</span>"; }).join("");
+}
+
+// ── CONTROLS ──────────────────────────────────────────────────────────
+function onPpl(v){ gPpl=v; document.getElementById("pplVal").textContent=v; updateBg(); rebuildAll(); }
+function onBud(v){ gBud=v; document.getElementById("budVal").textContent=fmtE(v); updateBg(); rebuildAll(); }
+function resetAll(){
+  selections={1:null,2:null,3:null};
+  diceState={
+    m1:{cancelledProjects:[],budgetDelta:0,peopleDelta:0,costMultiplier:1.0,velocityBonus:0,resMod:null,projectRollsDone:false,orgRollDone:false},
+    m2:{cancelledProjects:[],budgetDelta:0,peopleDelta:0,costMultiplier:1.0,velocityBonus:0,resMod:null,projectRollsDone:false,orgRollDone:false},
+    m3:{cancelledProjects:[],budgetDelta:0,peopleDelta:0,costMultiplier:1.0,velocityBonus:0,resMod:null,projectRollsDone:false,orgRollDone:false}
+  };
+  [1,2,3].forEach(function(i){
+    var r=document.getElementById("res-mod-result-"+i); if(r) r.innerHTML="";
+    var dp=document.getElementById("dice-m"+i); if(dp) dp.classList.remove("visible");
+    var ms=document.getElementById("mod-strip-"+i); if(ms) ms.style.display="none";
+  });
+  document.getElementById("dice-m1").classList.remove("visible");
+  document.getElementById("dice-m2").classList.remove("visible");
+  document.getElementById("mod-strip-2").style.display="none";
+  document.getElementById("mod-strip-3").style.display="none";
+  rebuildAll();
+}
+
+function updateBg(){
+  var pp=((gPpl-1)/17*100).toFixed(1);
+  document.getElementById("pplSlider").style.background="linear-gradient(to right,var(--blue) 0%,var(--blue) "+pp+"%,var(--ruled) "+pp+"%)";
+  var bp=(gBud/19500*100).toFixed(1);
+  document.getElementById("budSlider").style.background="linear-gradient(to right,var(--amber) 0%,var(--amber) "+bp+"%,var(--ruled) "+bp+"%)";
+}
+
+function updateTracker(){
+  var m1c=selections[1]?selections[1].mc:0;
+  var m2c=selections[2]?selections[2].mc:0;
+  var m1mod=(diceState.m1.resModCost||0);
+  var m2mod=(diceState.m2.resModCost||0);
+  var rem=gBud+diceState.m1.budgetDelta+diceState.m2.budgetDelta-m1c-m2c-m1mod-m2mod;
+  document.getElementById("tr-tot").textContent=fmtE(gBud);
+  document.getElementById("tr-m1c").textContent=fmtE(m1c)+" /mo";
+  document.getElementById("tr-m2c").textContent=fmtE(m2c)+" /mo";
+  document.getElementById("tr-rem").textContent=fmtE(Math.max(0,rem));
+  document.getElementById("tr-m1n").textContent=selections[1]?selections[1].names.join("+"):"\u2014";
+  document.getElementById("tr-m2n").textContent=selections[2]?selections[2].names.join("+"):"\u2014";
+  var t=gBud>0?gBud:1;
+  document.getElementById("bar-m1").style.width=Math.min(100,m1c/t*100).toFixed(1)+"%";
+  document.getElementById("bar-m2").style.width=Math.min(100,m2c/t*100).toFixed(1)+"%";
+  document.getElementById("bar-rem").style.width=Math.max(0,rem/t*100).toFixed(1)+"%";
+  document.getElementById("bar-rem").style.background=rem<0?"var(--red)":"var(--teal)";
+}
+
+function rebuildAll(){
+  updateTracker();
+  buildMonth(1); buildMonth(2); buildMonth(3);
+  updateFinal();
+}
+
+function buildMonth(m){
+  var bud=budRemain(m);
+  var ppl=effectivePpl(m);
+  var projs=m===1?PROJ_BASE.slice():PROJ_BASE.concat([OMEGA]);
+  var locked=(m===2&&!selections[1])||(m===3&&!selections[2]);
+  var panel=document.getElementById("panel-m"+m);
+
+  // Filter out cancelled projects from previous month's dice
+  var cancelled = getCancelledForMonth(m);
+  if(cancelled.length > 0) {
+    projs = projs.filter(function(p){ return cancelled.indexOf(p.n) === -1; });
+  }
+
+  document.getElementById("cc-ppl-"+m).textContent="People: "+ppl;
+  document.getElementById("cc-bud-"+m).textContent="Budget: "+fmtE(bud);
+  document.getElementById("cc-ppl-"+m).className="chip chip-ppl"+(ppl<=2?" chip-tight":"");
+  document.getElementById("cc-bud-"+m).className="chip chip-bud"+(bud<=1000?" chip-tight":"");
+
+  if(locked){
+    panel.classList.add("locked");
+    document.getElementById("list-m"+m).innerHTML="<div class='no-opts'>Select Month "+(m-1)+" first</div>";
+    updateSelBar(m,null); drawChart(m,[],[],null); return;
+  }
+  panel.classList.remove("locked");
+
+  if(bud<=0){
+    document.getElementById("list-m"+m).innerHTML="<div class='no-opts'>No budget remaining for Month "+m+"</div>";
+    updateSelBar(m,null); drawChart(m,[],[],null); return;
+  }
+
+  var combos=getCombos(projs,ppl,bud,m);
+  var frontier=getFrontier(combos);
+  renderList(m,combos,frontier);
+  drawChart(m,combos,frontier,selections[m]);
+  updateSelBar(m,selections[m]);
+
+  // Show dice panel after selection (all 3 months)
+  var dicePanel=document.getElementById("dice-m"+m);
+  if(dicePanel) {
+    if(selections[m]) {
+      dicePanel.classList.add("visible");
+      buildProjectRollInputs(m);
+      // Populate project dropdown for resource modifier
+      var projSel = document.getElementById("res-mod-project-"+m);
+      if(projSel && selections[m]) {
+        var opts = "<option value='all'>All Selected Projects</option>";
+        selections[m].names.forEach(function(n){ opts += "<option value='"+n+"'>"+n+"</option>"; });
+        projSel.innerHTML = opts;
+      }
+    } else {
+      dicePanel.classList.remove("visible");
+    }
+  }
+}
+
+function getVelBonus(proj, m) {
+  // Velocity bonus only applies to the specific target project (or all if "all")
+  var ds = diceState["m"+m];
+  if(!ds || !ds.velocityBonus) return 1;
+  var target = ds.resModTarget || "all";
+  if(target === "all" || target === proj.n) {
+    return 1 + ds.velocityBonus;
+  }
+  return 1;
+}
+
+function projectedValue(proj, m, prevSel) {
+  var velBonus = getVelBonus(proj, m);
+  if(proj.isOmega) {
+    var omegaInPrev = prevSel && prevSel.names.indexOf("Omega") >= 0;
+    if(m === 2) {
+      // Omega starts M2, completes M3 — show full tv as projected value
+      return proj.tv;
+    } else if(m === 3 && omegaInPrev) {
+      // Omega started M2, completes THIS month M3 — full value
+      return proj.tv;
+    } else {
+      // Omega selected only in M3 without M2 — cannot complete — no value
+      return 0;
+    }
+  } else {
+    var monthsLeft = 4 - m; // M1=3, M2=2, M3=1
+    var active = Math.min(monthsLeft, proj.dur);
+    return Math.round(proj.vm * active * velBonus);
+  }
+}
+
+function getCombos(projs,maxPpl,maxBud,m){
+  var res=[];
+  var n=projs.length;
+  var prevSel = m > 1 ? selections[m-1] : null;
+  for(var mask=1;mask<(1<<n);mask++){
+    var combo=[],ppl=0,mc=0,tv=0,hasO=false;
+    for(var i=0;i<n;i++){
+      if(mask&(1<<i)){
+        combo.push(projs[i]);
+        ppl += projs[i].ppl;
+        mc  += projs[i].mc;
+        tv  += projectedValue(projs[i], m, prevSel);
+        if(projs[i].isOmega) hasO=true;
+      }
+    }
+    if(ppl>maxPpl||mc>maxBud) continue;
+    var names=combo.map(function(p){return p.n;});
+    // tc = total cost over remaining months
+    var tc=0;
+    for(var j=0;j<combo.length;j++){
+      tc += combo[j].mc * Math.min(4-m, combo[j].dur);
+    }
+    var np=tv-tc;
+    res.push({names:names,ppl:ppl,mc:mc,tc:tc,tv:tv,np:np,roi:tc>0?tv/tc:0,hasOmega:hasO});
+  }
+  return res;
+}
+
+function getFrontier(combos){
+  var byC={};
+  for(var i=0;i<combos.length;i++){
+    var c=combos[i];
+    if(!byC[c.mc]||c.tv>byC[c.mc].tv) byC[c.mc]=c;
+  }
+  var pts=Object.values(byC).sort(function(a,b){return a.mc-b.mc;});
+  var fr=[],mx=-1;
+  for(var i=0;i<pts.length;i++){if(pts[i].tv>mx){fr.push(pts[i]);mx=pts[i].tv;}}
+  return fr;
+}
+
+function inFrontier(pf,frontier){
+  var k=key(pf.names);
+  for(var i=0;i<frontier.length;i++){if(key(frontier[i].names)===k) return true;}
+  return false;
+}
+function isSel(pf,m){return selections[m]&&key(pf.names)===key(selections[m].names);}
+
+function drawChart(m,combos,frontier,selObj){
+  var ctx=document.getElementById("chart-m"+m).getContext("2d");
+  var mc=MC[m];
+  var allPts=combos.map(function(c){return{x:c.mc,y:c.tv,label:c.names.join("+")};});
+  var frPts=frontier.map(function(c){return{x:c.mc,y:c.tv,label:c.names.join("+")};});
+  var selPts=selObj?[{x:selObj.mc,y:selObj.tv,label:"SELECTED: "+selObj.names.join("+")}]:[];
+  var ds=[
+    {label:"All",data:allPts,backgroundColor:"rgba(180,170,155,0.5)",borderColor:"rgba(140,130,120,0.5)",pointRadius:4,pointHoverRadius:6,showLine:false,order:3},
+    {label:"Frontier",data:frPts,backgroundColor:mc.pt,borderColor:mc.line,pointRadius:7,pointHoverRadius:9,showLine:true,borderWidth:2,tension:0.25,order:1},
+    {label:"Selected",data:selPts,backgroundColor:"#ffd700",borderColor:"#c47a1a",pointRadius:12,pointHoverRadius:14,showLine:false,pointStyle:"star",order:0}
+  ];
+  if(charts[m]){charts[m].data.datasets=ds;charts[m].update("active");return;}
+  charts[m]=new Chart(ctx,{
+    type:"scatter",data:{datasets:ds},
+    options:{
+      responsive:true,maintainAspectRatio:true,animation:{duration:280},
+      plugins:{legend:{display:false},tooltip:{
+        backgroundColor:"#f5f0e8",borderColor:"#ddd8cc",borderWidth:1,
+        titleColor:"#0d1117",bodyColor:"#7a7060",
+        titleFont:{family:"DM Mono",size:10,weight:"500"},bodyFont:{family:"DM Mono",size:9},
+        callbacks:{title:function(i){return i[0].raw.label;},label:function(i){return["Cost: "+fmtE(i.raw.x),"Value: "+fmtE(i.raw.y)];}}
+      }},
+      scales:{
+        x:{title:{display:true,text:"Monthly Cost (\u20ac)",color:"#7a7060",font:{family:"DM Mono",size:9}},grid:{color:"rgba(200,192,176,0.3)"},ticks:{color:"#7a7060",font:{family:"DM Mono",size:8},maxTicksLimit:5,callback:function(v){return "\u20ac"+v.toLocaleString();}}},
+        y:{title:{display:true,text:"Total Projected Value (\u20ac)",color:"#7a7060",font:{family:"DM Mono",size:9}},grid:{color:"rgba(200,192,176,0.3)"},ticks:{color:"#7a7060",font:{family:"DM Mono",size:8},maxTicksLimit:5,callback:function(v){return "\u20ac"+v.toLocaleString();}}}
+      }
+    }
+  });
+}
+
+function renderList(m,combos,frontier){
+  pfStore[m]={};
+  var list=document.getElementById("list-m"+m);
+  if(!combos.length){list.innerHTML="<div class='no-opts'>No valid portfolios</div>";return;}
+  // KPI weights: M1 = VM5 ROI3 Risk2, M2+ = VM5 ROI4 Risk1
+  var wVM=5, wROI=(m===1?3:4), wRisk=(m===1?2:1);
+  function kpiScore(pf) {
+    var vmScore  = (pf.tv / (pf.tv + 1)) * wVM;   // normalized
+    var roiScore = pf.roi * wROI / 10;
+    var riskScore= (1 / (pf.mc + 1)) * wRisk * 10000; // lower mc = lower risk
+    return vmScore + roiScore + riskScore;
+  }
+  var sorted=combos.slice().sort(function(a,b){
+    var af=inFrontier(a,frontier),bf=inFrontier(b,frontier);
+    if(af&&!bf) return -1; if(!af&&bf) return 1;
+    return kpiScore(b) - kpiScore(a);
+  });
+  var html="";
+  for(var idx=0;idx<sorted.length;idx++){
+    var pf=sorted[idx]; pfStore[m][idx]=pf;
+    var onFr=inFrontier(pf,frontier);
+    var yours=(m===1&&key(pf.names)===YOUR_M1);
+    var selNow=isSel(pf,m);
+    var cls="pf-item";
+    if(selNow) cls+=" sel-m"+m; else if(onFr) cls+=" is-frontier"; else if(yours) cls+=" is-yours";
+    var badges="";
+    if(onFr)       badges+="<span class='badge b-fr'>frontier</span>";
+    if(yours)      badges+="<span class='badge b-yo'>your group</span>";
+    if(pf.hasOmega)badges+="<span class='badge b-om'>OMEGA</span>";
+    html+="<div class='"+cls+"' data-m='"+m+"' data-idx='"+idx+"'>";
+    if(selNow) html+="<span class='pf-star'>\u2b50</span>";
+    html+="<div class='pf-name'>"+pf.names.join(" + ")+"</div>";
+    html+="<div class='pf-stats'><span>Monthly Cost: <b>"+fmtE(pf.mc)+"</b></span> <span>Game Profit: <b>"+fmtE(pf.np)+"</b></span> <span>ROI: <b>"+fmtR(pf.roi)+"</b></span> <span>Ppl: <b>"+pf.ppl+"</b></span></div>";
+    if(badges) html+="<div class='pf-badges'>"+badges+"</div>";
+    html+="</div>";
+  }
+  list.innerHTML=html;
+  var items=list.querySelectorAll(".pf-item");
+  for(var i=0;i<items.length;i++) items[i].addEventListener("click",handlePfClick);
+}
+
+function handlePfClick(e){
+  var el=e.currentTarget;
+  var m=parseInt(el.getAttribute("data-m"),10);
+  var idx=parseInt(el.getAttribute("data-idx"),10);
+  var pf=pfStore[m][idx]; if(!pf) return;
+  if(isSel(pf,m)) selections[m]=null; else selections[m]=pf;
+  if(m<=1){selections[2]=null;selections[3]=null;}
+  if(m<=2) selections[3]=null;
+  rebuildAll();
+}
+
+function updateSelBar(m,selObj){
+  document.getElementById("sn-"+m).textContent=selObj?selObj.names.join("+"):"\u2014 click below \u2014";
+  document.getElementById("sc-"+m).textContent=selObj?fmtE(selObj.mc):"\u2014";
+  document.getElementById("sp-"+m).textContent=selObj?fmtE(selObj.np):"\u2014";
+  document.getElementById("sppl-"+m).textContent=selObj?selObj.ppl+"/"+effectivePpl(m):"\u2014";
+}
+
+function actualVal(m) {
+  // Returns ACTUALLY RECEIVED value for month m
+  // Omega: only received when it COMPLETES (M3, if it was started in M2)
+  // Other projects: 1 month of vm
+  var s = selections[m];
+  if(!s) return 0;
+  var val = 0;
+  for(var i=0; i<s.names.length; i++) {
+    var pn = s.names[i];
+    if(pn === "Omega") {
+      var ps = m > 1 ? selections[m-1] : null;
+      var omegaPrev = ps && ps.names.indexOf("Omega") >= 0;
+      if(m === 3 && omegaPrev) val += OMEGA.tv; // completes M3
+      // else 0: M2 paying but not received, M3 without M2 = cant complete
+    } else {
+      var proj = null;
+      for(var j=0; j<PROJ_BASE.length; j++) {
+        if(PROJ_BASE[j].n === pn){ proj=PROJ_BASE[j]; break; }
+      }
+      if(proj) {
+        var vb = getVelBonus(proj, m);
+        val += Math.round(proj.vm * vb);
+      }
+    }
+  }
+  return val;
+}
+
+function updateFinal(){
+  var box=document.getElementById("final-box");
+  if(!selections[1]||!selections[2]||!selections[3]){box.style.display="none";return;}
+  box.style.display="block";
+  for(var m=1;m<=3;m++){
+    var s=selections[m];
+    var av = actualVal(m);
+    var anp = av - s.mc;
+    document.getElementById("fb-m"+m+"-name").textContent=s.names.join(" + ");
+    document.getElementById("fb-m"+m+"-cost").textContent=fmtE(s.mc)+" (paid this month)";
+    document.getElementById("fb-m"+m+"-val").textContent=fmtE(av)+(s.names.indexOf("Omega")>=0&&m===2?" (Omega delivers M3)":"");
+    document.getElementById("fb-m"+m+"-np").textContent=fmtE(anp);
+    document.getElementById("fb-m"+m+"-roi").textContent=fmtR(s.mc>0?av/s.mc:0);
+    document.getElementById("fb-m"+m+"-ppl").textContent=s.ppl+"/"+effectivePpl(m);
+  }
+  var tc=selections[1].mc+selections[2].mc+selections[3].mc;
+  var tv=actualVal(1)+actualVal(2)+actualVal(3);
+  var np=tv-tc;
+  document.getElementById("sum-cost").textContent=fmtE(tc);
+  document.getElementById("sum-val").textContent=fmtE(tv);
+  document.getElementById("sum-np").textContent=fmtE(np);
+  document.getElementById("sum-roi").textContent=fmtR(tc>0?tv/tc:0);
+}
+
+updateBg();
+rebuildAll();
+</script>
+</body>
+</html>
